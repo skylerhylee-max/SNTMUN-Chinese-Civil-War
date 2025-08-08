@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>East Asia Strategy Map</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="orders.js"></script>
+    <style>
+      /* Make faction list items closer together */
+      #faction-list .faction-item {
+        margin: 2px 0;
+        padding: 4px 8px;
+        cursor: pointer;
+        border-radius: 3px;
+        transition: background 0.2s;
+      }
+      #faction-list .faction-item:hover,
+      #faction-list .faction-item.selected {
+        background: #e0e0e0;
+      }
+      #faction-info {
+        margin-left: 10px;
+        min-height: 100px;
+        border: 1px solid #ccc;
+        padding: 10px;
+        background: #fafafa;
+        width: 250px;
+        display: inline-block;
+        vertical-align: top;
+      }
+      #faction-panels {
+        display: flex;
+        align-items: flex-start;
+      }
+      #faction-manager {
+        min-width: 180px;
+      }
+      /* Ensure vertical faction list */
+      #faction-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+      }
+    </style>
+    <script>
+      // Load map.json dynamically
+      let mapData = null;
+      fetch('map.json')
+        .then(response => response.json())
+        .then(json => { mapData = json; })
+        .catch(err => { console.error('Failed to load map.json:', err); });
+
+      // Show faction info on click
+      function updateFactionList() {
+        const listDiv = document.getElementById('faction-list');
+        listDiv.innerHTML = '';
+        window.factions = window.factions || [];
+        window.factions.forEach((faction, idx) => {
+          const div = document.createElement('div');
+          div.className = 'faction-item' + (window.selectedFactionIndex === idx ? ' selected' : '');
+          div.textContent = faction.name;
+          div.onclick = function() {
+            window.selectedFactionIndex = idx;
+            showFactionInfo(faction);
+            updateFactionList();
+          };
+          listDiv.appendChild(div);
+        });
+      }
+      function showFactionInfo(faction) {
+        const infoDiv = document.getElementById('faction-info');
+        if (!faction) {
+          infoDiv.innerHTML = '<em>Select a faction to see details.</em>';
+          return;
+        }
+        infoDiv.innerHTML = `
+          <h3>${faction.name}</h3>
+          <div><strong>Leader:</strong> ${faction.leader || 'N/A'}</div>
+          <div><strong>Strength:</strong> ${faction.strength || 'N/A'}</div>
+          <div><strong>Description:</strong> ${faction.description || 'No description.'}</div>
+        `;
+      }
+      // Ensure info panel is cleared on load
+      document.addEventListener('DOMContentLoaded', function() {
+        showFactionInfo(window.factions && window.factions[window.selectedFactionIndex]);
+        updateFactionList(); // Ensure the faction list is rendered on load
+      });
+    </script>
+</head>
+<body>
+  <div id="faction-panels">
+    <div id="faction-manager">
+      <input id="faction-name" type="text" placeholder="New Faction Name" />
+      <button onclick="addFaction()">Add Faction</button>
+      <div id="faction-list"></div>
+    </div>
+    <div id="faction-details"></div>
+  </div>
+  <div id="map"></div>
+  <div id="map" style="width: 600px; height: 400px; margin: 20px 0;"></div>
+    <div id="turn-controls" style="margin: 10px;">
+        <button onclick="nextTurn()">Next Turn</button>
+        <span id="turn-number">Turn: 1</span>
+    </div>
+  <script src="script.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      if (typeof initializeDefaultFactions === 'function') {
+        initializeDefaultFactions();
+      }
+      if (typeof updateFactionList === 'function') {
+        updateFactionList();
+      }
+      // Initialize Leaflet map
+      var map = L.map('map').setView([35, 105], 4); // Centered on East Asia
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '© OpenStreetMap contributors'
+      }).addTo(map);
+      // Load and display GeoJSON from map.json
+      fetch('map.json')
+        .then(response => response.json())
+        .then(geojson => {
+          L.geoJSON(geojson).addTo(map);
+        })
+        .catch(err => {
+          console.error('Failed to load map.json:', err);
+        });
+    });
+  </script>
+</body>
+</html>
